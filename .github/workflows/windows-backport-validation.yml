@@ -1,0 +1,37 @@
+name: Windows backport validation
+
+on:
+  push:
+    branches: [verify/windows-settings-9136]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Check uBlock Origin packaging
+        shell: pwsh
+        run: |
+          scripts/windows/fetch-ubo.test.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          scripts/windows/shell-layout.test.ps1
+      - name: Check content blocker bridge and seed
+        shell: pwsh
+        run: node --test scripts/windows/ubo-seed.test.mjs scripts/linux/ubo-seed.test.mjs packages/ardiacore/tests/ubo-file-encoding.test.mjs engine/ardiacore-linux/tests/content_blocker_bridge.test.mjs
+      - name: Parse the native browser pilot
+        shell: pwsh
+        run: |
+          $errors = $null
+          $tokens = $null
+          $script = (Resolve-Path scripts/windows/webui-pilot/content-blocker-check.ps1).Path
+          [System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors) { $errors | Write-Error }

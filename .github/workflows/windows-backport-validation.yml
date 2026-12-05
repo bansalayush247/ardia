@@ -24,6 +24,11 @@ jobs:
           scripts/windows/fetch-ubo.test.ps1
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           scripts/windows/shell-layout.test.ps1
+      - name: Prepare the pinned uBlock Origin bundle
+        shell: pwsh
+        run: |
+          $bundle = scripts/windows/fetch-ubo.ps1
+          if (-not (Test-Path -LiteralPath (Join-Path $bundle 'manifest.json'))) { throw 'No uBlock Origin manifest' }
       - name: Check content blocker bridge and seed
         shell: pwsh
         run: node --test scripts/windows/ubo-seed.test.mjs scripts/linux/ubo-seed.test.mjs packages/ardiacore/tests/ubo-file-encoding.test.mjs engine/ardiacore-linux/tests/content_blocker_bridge.test.mjs
